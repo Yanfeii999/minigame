@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex, nofollow, noarchive"/>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%23ef4444'/%3E%3Cpath d='M50 0v22' stroke='%23111' stroke-width='4'/%3E%3Crect x='22' y='35' width='56' height='30' rx='15' fill='%23f8fafc'/%3E%3Cpath d='M33 45v10M28 50h10' stroke='%231e293b' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='66' cy='46' r='3' fill='%231e293b'/%3E%3Ccircle cx='72' cy='52' r='3' fill='%231e293b'/%3E%3Ccircle cx='60' cy='52' r='3' fill='%231e293b'/%3E%3Ccircle cx='66' cy='56' r='3' fill='%231e293b'/%3E%3C/svg%3E"/>
+<title>Mini Game Hub - Key Generator</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; display: flex; justify-content: center; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 24px; width: 100%; max-width: 480px; }
+  h2 { margin: 0 0 16px; color: #fde047; text-align: center; }
+  input, select, button { width: 100%; padding: 10px 12px; margin: 6px 0 12px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; box-sizing: border-box; font-size: 14px; }
+  button { background: #2563eb; border: none; font-weight: 700; cursor: pointer; }
+  button.green { background: #16a34a; }
+  button.amber { background: #d97706; }
+  .hidden { display: none; }
+  .out { background: #020617; padding: 12px; border-radius: 10px; font-family: monospace; color: #4ade80; word-break: break-all; text-align: center; font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>🔐 Mini Game Hub - Key Admin</h2>
+  <div id="loginBox">
+    <input id="email" type="email" placeholder="Gmail Admin" />
+    <input id="pass" type="password" placeholder="Mật khẩu Admin" />
+    <button onclick="login()">Đăng nhập Admin</button>
+    <button class="amber" onclick="forgotPass()">Quên mật khẩu (Gửi OTP về Gmail)</button>
+  </div>
+
+  <div id="otpBox" class="hidden">
+    <input id="otpCode" placeholder="Nhập mã OTP từ Gmail" />
+    <input id="newPass" type="password" placeholder="Mật khẩu mới" />
+    <button class="green" onclick="resetPass()">Xác nhận đổi mật khẩu</button>
+  </div>
+
+  <div id="mainBox" class="hidden">
+    <select id="keyType">
+      <option value="PERM">Vĩnh viễn (Trọn đời)</option>
+      <option value="1M">1 Tháng (30 ngày)</option>
+      <option value="RESET">Key Reset Thiết Bị (Dùng 1 lần)</option>
+    </select>
+    <button class="green" onclick="generateKey()">⚡ Tạo License Key</button>
+    <div id="keyOut" class="out hidden"></div>
+    <hr style="border-color:#334155;margin:16px 0;"/>
+    <input id="newAdminEmail" type="email" placeholder="Thêm Gmail Admin mới" />
+    <input id="newAdminPass" type="password" placeholder="Mật khẩu Admin mới" />
+    <button onclick="addAdmin()">➕ Thêm Admin</button>
+    <button class="amber" onclick="loadKeys()">🟢 Panel Key hoạt động</button>
+    <div id="keyList" class="out hidden" style="margin-top:8px;text-align:left;font-size:12px;max-height:180px;overflow:auto;"></div>
+    <button onclick="loadHistory()">📜 Panel Lịch sử Key</button>
+    <div id="historyList" class="out hidden" style="margin-top:8px;text-align:left;font-size:12px;max-height:180px;overflow:auto;"></div>
+  </div>
+</div>
+
+<script>
+const SECRET = new Uint8Array([0x40,0x75,0x66,0x17,0x04,0x35,0x2a,0xdb,0x43,0x72,0x6d,0x1c,0x0f,0x3e,0x29,0xd8]);
+
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+const _0xGAS = "aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J3cEtPU2o3X0p2czY1N3Z4UndybkU2SFlyMmZjV0wwb09DSThxc0RvZkhoT2UyZDJSU3RoZ1R3NWdJYUJORDE1Y25Udy9leGVj";
+async function callGas(payload) {
+  const url = atob(_0xGAS);
+  const r = await fetch(url, { method: "POST", body: JSON.stringify(payload) });
+  return r.json();
+}
+
+async function login() {
+  const res = await callGas({ action: "login", email: email.value, passwordHash: await sha256Hex(pass.value) });
+  if (res.ok) { loginBox.classList.add("hidden"); mainBox.classList.remove("hidden"); }
+  else alert(res.error);
+}
+
+async function forgotPass() {
+  const res = await callGas({ action: "forgot_password", email: email.value });
+  alert(res.message || res.error);
+  if (res.ok) otpBox.classList.remove("hidden");
+}
+
+async function resetPass() {
+  const res = await callGas({ action: "reset_password", email: email.value, otp: otpCode.value, newPasswordHash: await sha256Hex(newPass.value) });
+  alert(res.message || res.error);
+  if (res.ok) otpBox.classList.add("hidden");
+}
+
+async function addAdmin() {
+  const res = await callGas({ action: "add_admin", email: newAdminEmail.value, passwordHash: await sha256Hex(newAdminPass.value) });
+  alert(res.message || res.error);
+}
+
+async function loadKeys() {
+  const res = await callGas({ action: "list_licenses" });
+  if (!res.ok) return alert(res.error || "Lỗi tải danh sách");
+  const el = document.getElementById("keyList");
+  const rows = res.rows || [];
+  el.innerHTML = rows.length ? rows.map(r => {
+    const st = r[5] || "ACTIVE";
+    const btn = st === "ACTIVE" ? ` <button style="width:auto;padding:2px 8px;margin:0;background:#dc2626;font-size:11px;" onclick="revokeKey('${r[1]}')">🚫 Thu hồi</button>` : ` [ĐÃ THU HỒI]`;
+    return `<div style="margin-bottom:6px;">${r[1]} (${r[2]}) - ${st}${btn}</div>`;
+  }).join("") : "Chưa có key nào.";
+  el.classList.remove("hidden");
+}
+
+async function revokeKey(k) {
+  if (!confirm("Thu hồi key " + k + "?")) return;
+  const res = await callGas({ action: "revoke_key", key: k, note: "Admin thu hồi" });
+  alert(res.message || res.error);
+  loadKeys();
+}
+
+async function loadHistory() {
+  const res = await callGas({ action: "list_history" });
+  if (!res.ok) return alert(res.error || "Lỗi tải lịch sử");
+  const el = document.getElementById("historyList");
+  el.textContent = (res.rows || []).map(r => `${r[0]} | ${r[1]} | ${r[2]} | ${r[4]}`).join("\n") || "Chưa có lịch sử.";
+  el.classList.remove("hidden");
+}
+
+document.addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("keydown", e => {
+  if (e.key === "F12" || (e.ctrlKey && e.shiftKey && ["I","J","C"].includes(e.key.toUpperCase())) || (e.ctrlKey && e.key.toUpperCase() === "U")) {
+    e.preventDefault();
+  }
+});
+
+async function generateKey() {
+  const type = keyType.value;
+  const nonce = Math.random().toString(36).substring(2, 8).toUpperCase();
+  const key = await crypto.subtle.importKey("raw", SECRET, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sigBuf = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${type}|${nonce}`));
+  const sig = Array.from(new Uint8Array(sigBuf)).map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase().slice(0, 8);
+  const fullKey = `MGH-${type}-${nonce}-${sig}`;
+  keyOut.textContent = fullKey;
+  keyOut.classList.remove("hidden");
+  const exp = type === "PERM" ? "NEVER" : new Date(Date.now() + 30 * 86400000).toISOString();
+  await callGas({ action: "save_license", hwid: "AUTO", key: fullKey, type, expiresAt: exp });
+}
+</script>
+</body>
+</html>
